@@ -6,6 +6,7 @@ import re
 import typing
 from contextlib import contextmanager, ExitStack
 from datetime import date, datetime
+from pathlib import Path
 from typing import List
 
 from Crypto.Cipher import ARC2
@@ -151,6 +152,19 @@ def _find_kisa_rand_num(decrypted_safe_contents: bytes, oid_der: bytes) -> bytes
         if result is not None:
             return result
     return None
+
+
+def cert_file_paths(certificate) -> List[str]:
+    """인증서 경로를 파일 경로 목록으로 바꾼다.
+
+    pfx/p12 파일 하나, der/key 파일 목록, 또는 signCert.der와 signPri.key가 든 폴더를 받는다.
+    """
+    if isinstance(certificate, (str, Path)):
+        path = Path(certificate)
+        if path.is_dir():
+            return [str(path / 'signCert.der'), str(path / 'signPri.key')]
+        return [str(path)]
+    return [str(path) for path in certificate]
 
 
 @contextmanager

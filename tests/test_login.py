@@ -4,7 +4,7 @@ from datetime import date
 import dateutil.parser
 
 from hometaxbot import AuthenticationFailed
-from hometaxbot.scraper.browser import HometaxBot
+from hometaxbot.browser import HometaxBrowser
 from hometaxbot.scraper.webdriver import HometaxDriver
 from tests import testdata
 
@@ -49,12 +49,11 @@ class TestHometaxLogin(unittest.TestCase):
         self.assertEqual('과세', scraper.사업자등록상태()['면세구분'])
 
 
-class TestHometaxBot(unittest.TestCase):
+class TestHometaxBrowser(unittest.TestCase):
     def test_login_with_certificate(self):
-        with HometaxBot() as bot:
+        with HometaxBrowser() as bot:
             bot.login_with_certificate(testdata.CORP_CERT, testdata.CORP_PASSWORD)
-            scraper = HometaxScraper()
-            scraper.login_with_cookies(bot.cookies())
+            scraper = bot.scraper()
             self.assertEqual(홈택스사용자구분코드.법인사업자, scraper.user_info.사용자구분)
             self.assertIn('주식회사', scraper.user_info.납세자명)
 
@@ -62,36 +61,33 @@ class TestHometaxBot(unittest.TestCase):
             self.assertEqual(10, len(scraper.selected_trader.납세자번호))
 
     def test_login_as_tax_agent(self):
-        with HometaxBot() as bot:
+        with HometaxBrowser() as bot:
             bot.login_with_certificate(testdata.CTA_CERT, testdata.CTA_PASSWORD)
             bot.login_as_tax_agent(testdata.CTA_NO, testdata.CTA_ACCOUNT_PASSWORD)
-            scraper = HometaxScraper()
-            scraper.login_with_cookies(bot.cookies())
+            scraper = bot.scraper()
             self.assertIsNotNone(scraper.user_info.홈택스ID)
             self.assertIsNotNone(scraper.user_info.납세자번호)
             self.assertIsNotNone(scraper.user_info.납세자명)
 
     def test_login_as_tax_agent_sub_account(self):
-        with HometaxBot() as bot:
+        with HometaxBrowser() as bot:
             bot.login_as_tax_agent_sub_account(testdata.CTA_SUB_ACCOUNT,
                                                testdata.CTA_SUB_ACCOUNT_PASSWORD,
                                                testdata.CTA_CERT,
                                                testdata.CTA_PASSWORD,
                                                testdata.CTA_NO,
                                                testdata.CTA_ACCOUNT_PASSWORD)
-            scraper = HometaxScraper()
-            scraper.login_with_cookies(bot.cookies())
+            scraper = bot.scraper()
             self.assertIsNotNone(scraper.user_info.홈택스ID)
             self.assertIsNotNone(scraper.user_info.납세자번호)
             self.assertIsNotNone(scraper.user_info.납세자명)
 
     def test_userid_password(self):
-        with HometaxBot() as bot:
+        with HometaxBrowser() as bot:
             bot.login_with_userid(testdata.ACCOUNT_USERNAME,
                                   testdata.ACCOUNT_PASSWORD,
                                   testdata.ACCOUNT_REGISTRATION_NO)
-            scraper = HometaxScraper()
-            scraper.login_with_cookies(bot.cookies())
+            scraper = bot.scraper()
             self.assertEqual(홈택스사용자구분코드.법인사업자, scraper.user_info.사용자구분)
             self.assertIn(testdata.ACCOUNT_COMPANY, scraper.user_info.납세자명)
 
@@ -104,7 +100,7 @@ class TestHometaxBot(unittest.TestCase):
         # AuthenticationFailed 예외로 잘 전달되는지 확인한다.
         random_username = 'finecode_nope_zzx9q7k'
         random_password = 'wrong-pw-3l8x2v6a!'
-        with HometaxBot() as bot:
+        with HometaxBrowser() as bot:
             with self.assertRaises(AuthenticationFailed) as ctx:
                 bot.login_with_userid(
                     random_username, random_password, testdata.ACCOUNT_REGISTRATION_NO)
