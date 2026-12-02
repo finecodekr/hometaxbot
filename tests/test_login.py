@@ -1,5 +1,10 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
 
 import dateutil.parser
 
@@ -107,6 +112,35 @@ class TestHometaxBrowser(unittest.TestCase):
             message = str(ctx.exception)
             print(f'AuthenticationFailed message: {message!r}')
             self.assertTrue(message.strip(), 'dialog 에러 메시지가 비어 있음')
+
+    def cli_login_session(self, **sub_account):
+        """세무대리인 인증정보 파일로 cli login을 실행하고, 남은 브라우저에 접속해 읽은 세션을 돌려준다."""
+        bot = HometaxBrowser(cdp_port=9391)
+        with tempfile.TemporaryDirectory() as folder:
+            account_file = Path(folder) / 'account.json'
+            account_file.write_text(json.dumps({'certificate': [str(path) for path in testdata.CTA_CERT],
+                                                'cert_password': testdata.CTA_PASSWORD,
+                                                'cta_admin_no': testdata.CTA_NO,
+                                                'cta_password': testdata.CTA_ACCOUNT_PASSWORD,
+                                                **sub_account}))
+            subprocess.run([sys.executable, '-m', 'hometaxbot.cli', 'login', str(account_file),
+                            '--cdp-port', str(bot.cdp_port), '--headless'], check=True)
+        try:
+            with bot:
+                # login 명령의 프로세스가 끝난 뒤에도 브라우저와 로그인 세션이 남아 있다.
+                session = bot.session_map()
+        finally:
+            bot.quit()
+        self.assertFalse(bot.cdp_ready())
+        return session
+
+    def test_cli_login_with_certificate(self):
+        self.assertEqual('Y', self.cli_login_session().get('txaaYn'))
+
+    def test_cli_login_as_sub_account(self):
+        self.assertEqual(testdata.CTA_SUB_ACCOUNT,
+                         self.cli_login_session(username=testdata.CTA_SUB_ACCOUNT,
+                                                password=testdata.CTA_SUB_ACCOUNT_PASSWORD).get('userId'))
 
 
 class TestSimpleAuth(unittest.TestCase):
