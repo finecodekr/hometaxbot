@@ -21,6 +21,10 @@ dependencies = [
     "typer",
     "curl_cffi",
     "asn1crypto",
+    "beautifulsoup4",
 ]
+
+[project.optional-dependencies]
+browser = ["patchright"]
 [project.urls]
 Home = "https://github.com/finecodekr/hometaxbot"
