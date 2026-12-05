@@ -270,11 +270,13 @@ class HometaxScraper:
 
 
     def paginate_action_json(self, action_id, screen_id, json: dict, real_screen_id='', subdomain: str = None,
-                             page_begin=1, page_end=None):
+                             page_begin=1, page_end=None, page_size: int = None):
+        """페이지마다 조회해 목록의 행을 차례로 돌려준다. page_size를 주지 않으면 PAGE_SIZE씩 조회한다."""
         page = page_begin
+        page_size = page_size or self.PAGE_SIZE
         while True:
             pageInfoVO = {
-                'pageNum': page, 'pageSize': self.PAGE_SIZE, 'totalCount': 0
+                'pageNum': page, 'pageSize': page_size, 'totalCount': 0
             }
             data = self.request_action_json(action_id, screen_id,
                                             json | {'pageInfoVO': pageInfoVO},
@@ -293,7 +295,7 @@ class HometaxScraper:
             if page_end and page >= page_end:
                 return
 
-            if page * self.PAGE_SIZE > data['pageInfoVO']['totalCount']:
+            if page * page_size > data['pageInfoVO']['totalCount']:
                 return
 
             page += 1

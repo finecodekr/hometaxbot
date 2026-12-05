@@ -149,13 +149,7 @@ class HometaxBrowser(PlaywrightController):
 
     def login_as_tax_agent(self, cta_admin_no, cta_password):
         logger.info("세무대리인 로그인 시작")
-        confirm_text = self.page.get_by_text(TAX_AGENT_CONFIRM_TEXT).first
-        if confirm_text.is_visible():
-            logger.info("세무대리인 관리번호 로그인 확인")
-            self.page.locator(".w2_proc_modal:visible").first.wait_for(state="hidden")
-            if confirm_text.is_visible():
-                self.page.locator("input[value='확인']:visible").first.click(force=True)
-
+        # '세무대리 관리번호로 로그인 하시겠습니까?' 확인 창은 인증서 로그인 끝의 close_hometax_popups가 이미 확인을 눌러 둔다.
         agent_input = self.page.locator(AGENT_INPUT).first
         agent_input.wait_for(state="visible")
         logger.info("세무대리인 관리번호 입력")
