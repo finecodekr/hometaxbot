@@ -87,6 +87,6 @@ class TestScrape(unittest.TestCase):
         scraper.login_with_cert(testdata.CORP_CERT, testdata.CORP_PASSWORD)
 
         for report in reports.세금신고내역_부가가치세(scraper, date(2024, 5, 1), date(2025, 4, 1)):
-            clip_uid = reports.clipreport_uid(scraper, report.세목코드, report.접수번호)
+            clip_uid = reports.clipreport_uid(scraper, report.세목코드, report.신고민원ID)
             data = reports.clip_data(scraper, clip_uid)
             print(data)

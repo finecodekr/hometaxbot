@@ -3,6 +3,7 @@ from decimal import Decimal
 import json
 import re
 import time
+import warnings
 from dataclasses import fields
 from datetime import date, datetime
 from io import BytesIO
@@ -15,6 +16,7 @@ from hometaxbot.scraper import HometaxScraper, model_from_hometax_json, json_min
 
 
 def 전자신고결과조회(scraper: HometaxScraper, begin: date, end: date):
+    warnings.warn('reports.전자신고결과조회는 다음 버전에서 제거한다.', DeprecationWarning, stacklevel=2)
     scraper.request_permission('teht', 'UTERNAAZ43')
 
     for 세목코드 in {'10': '종합소득세', '14': '원천세', '31': '법인세', '41': '부가세'}:
@@ -45,17 +47,14 @@ def 전자신고결과조회(scraper: HometaxScraper, begin: date, end: date):
                 'ATERNABA010R07', 'UTERNAAB40', popup_yn='true', subdomain='teht',
                 json={
                     "pubcUserNo": "",
-                    "rtnCvaId": report.접수번호,
+                    "rtnCvaId": report.신고민원ID,
                     "itrfCd": "",
                     "txprNo": "",
                     "rcatNo": "",
                     "rcatDtm": "",
                 })
-            report.납부서 = []
-            for payment in payment_data.get('whtxTrtFndtMateCrtnDVOList') or []:
-                payment_model = model_from_hometax_json(models.전자신고결과조회_납부서, payment)
-                payment_model.data = payment
-                report.납부서.append(payment_model)
+            report.납부서 = [model_from_hometax_json(models.전자신고결과조회_납부서, payment)
+                          for payment in payment_data.get('whtxTrtFndtMateCrtnDVOList') or []]
             yield report
 
 
@@ -96,7 +95,7 @@ def 세금신고내역_원천세(scraper: HometaxScraper, begin: date, end: date
     for item in data[next(k for k in data if k.endswith('VOList'))]:
         report = model_from_hometax_json(models.전자신고결과조회, item)
         report.세목코드 = models.세목코드.원천세
-        # data = clip_data(scraper, clipreport_신고서(scraper, report.세목코드, report.접수번호))
+        # data = clip_data(scraper, clipreport_신고서(scraper, report.세목코드, report.신고민원ID))
         yield report
 
 
@@ -380,7 +379,7 @@ def clipreport_param(item, cookie_TEHTsessionID):
     })
 
 
-def clipreport_uid(scraper: HometaxScraper, 세목: models.세목코드, 접수번호: str):
+def clipreport_uid(scraper: HometaxScraper, 세목: models.세목코드, 신고민원ID: str):
     res = scraper.request_permission(screen_id='UTERNAAZ34')
     res = scraper.session.post('https://teht.hometax.go.kr/permission.do?realScreenId=UTESFZAA01', json={})
     res = scraper.request_action_json('ATTRNZZZ020R01', 'UTERNAAZ34', popup_yn='true', json={
@@ -392,7 +391,7 @@ def clipreport_uid(scraper: HometaxScraper, 세목: models.세목코드, 접수�
         "rcatDtm": "",
         "rptDataPageInfoYn": "",
         "rptInqrCl": "02",
-        "rtnCvaId":접수번호
+        "rtnCvaId": 신고민원ID
     }, subdomain='teht')
     report_params = res['rtnBscAdmDVOList'][0]
     format_code = report_params['frmlCd']
@@ -423,7 +422,7 @@ def clipreport_uid(scraper: HometaxScraper, 세목: models.세목코드, 접수�
             "type": "S",
             "fileName": report_filename,
             "reqParams": {
-                "rtnCvaId": 접수번호,
+                "rtnCvaId": 신고민원ID,
                 "rptInqrCl": "02",
                 "frmlCd": format_code,
                 "rptDataPageInfoYn": "N",
@@ -521,9 +520,9 @@ def traverse_collection(obj, key=None):
         yield key, obj
 
 
-def 원천세_세부항목(scraper: HometaxScraper, report: models.전자신고결과조회) -> Dict[str, models.원천세_세부항목]:
+def 원천세_세부항목(scraper: HometaxScraper, report: models.전자신고) -> Dict[str, models.원천세_세부항목]:
     """
-    전자신고결과조회를 통해 받은 report를 이용해서 clip_data로 신고서 데이터를 다음과 같은 리스트 형태로 가져온 후,
+    전자신고로 받은 report를 이용해서 clip_data로 신고서 데이터를 다음과 같은 리스트 형태로 가져온 후,
     다음과 같은 구조의 데이터에서 A01, 근로소득 간이세액, 인원 15명, 총지급액 62285950원, 소득세등 3754760원 정보를 뽑아낸다.
     ```
         ['근로소득', '근로소득', '7', '13', '1', '0', '7', '0', '0', '0'],
@@ -540,7 +539,7 @@ def 원천세_세부항목(scraper: HometaxScraper, report: models.전자신고�
     ```
     """
     items = {}
-    rows = clip_data(scraper, clipreport_uid(scraper, report.세목코드, report.접수번호))
+    rows = clip_data(scraper, clipreport_uid(scraper, report.세목, report.신고민원ID))
     
     # 모델의 Decimal 필드들을 가져옴 (항목코드, 항목명, 세부항목 제외)
     

@@ -605,9 +605,11 @@ def model_from_hometax_xml(model_class, element: Element):
 T = TypeVar("T")
 
 
-def model_from_hometax_json(model_class: T, data: dict) -> T:
+def model_from_hometax_json(model_class: T, data: dict, **values) -> T:
+    """홈택스 응답 한 건을 모델로 만든다. 모델에 data 필드가 있으면 응답 원본을 그대로 담는다. 응답에 없는 값은 values로 넘긴다."""
     return model_class(**{HOMETAX_XML_FIELDS[model_class.__name__][key]: value
-                          for key, value in data.items() if HOMETAX_XML_FIELDS[model_class.__name__].get(key)})
+                          for key, value in data.items() if HOMETAX_XML_FIELDS[model_class.__name__].get(key)},
+                       **({'data': data} if 'data' in model_class.__dataclass_fields__ else {}), **values)
 
 
 def find_first_value(element, *names, default=''):

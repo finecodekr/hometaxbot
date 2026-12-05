@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import dataclass, field
 from calendar import monthrange
 from datetime import date, datetime, timedelta
@@ -16,16 +17,49 @@ class 홈택스사용자구분코드(Enum):
 
 
 class 세목코드(Enum):
+    """홈택스 공통코드 10031 세목코드 중 전자신고와 그 납부서에 나오는 것. 14는 공통코드 이름이 근로소득세(갑)이지만 신고 세목으로는 원천세다."""
     종합소득세 = '10'
+    이자소득세 = '11'
+    배당소득세 = '12'
+    사업소득세 = '13'
     원천세 = '14'
+    근로소득세_을 = '15'
+    기타소득세 = '16'
+    연금소득세 = '17'
+    퇴직소득세 = '21'
     양도소득세 = '22'
     법인세 = '31'
+    상속세 = '32'
+    증여세 = '33'
+    글로벌최저한세 = '37'
     부가세 = '41'
+    주세 = '43'
+    증권거래세 = '45'
+    인지세 = '46'
+    개별소비세 = '47'
+    종합부동산세 = '57'
+    교통에너지환경세 = '59'
+    교육세_금융 = '65'
+    교육세_보험 = '66'
+
+
+class 신고구분코드(Enum):
+    """전자신고의 신고구분(rtnClCd). 03에는 종합소득세·법인세의 중간예납도 들어간다."""
+    확정신고 = '01'
+    예정신고 = '03'
+
+
+class 신고구분상세코드(Enum):
+    """전자신고의 신고구분상세(rtnClDetailCd). 이름은 홈택스 신고유형(rtnClDetailNm)과 같다."""
+    정기신고 = '01'
+    수정신고 = '02'
+    기한후신고 = '03'
+    경정청구 = '04'
 
 
 @dataclass(kw_only=True)
 class 전자신고결과조회_납부서(HometaxModel):
-    접수번호: str
+    신고민원ID: str
     세목코드: str
     세목: str
     신고연월: str
@@ -36,8 +70,8 @@ class 전자신고결과조회_납부서(HometaxModel):
     농어촌특별세납부금액: Decimal = Decimal(0)
     신고서종류코드: str = None
     신고서종류: str = None
-    신고구분코드: str = None
-    신고구분상세코드: str = None
+    신고구분코드: '신고구분코드' = None
+    신고구분상세코드: '신고구분상세코드' = None
     신고구분: str = None
     신고유형: str = None
     과세기간시작일: date = None
@@ -46,6 +80,8 @@ class 전자신고결과조회_납부서(HometaxModel):
     data: dict = None
 
     def __post_init__(self):
+        warnings.warn('전자신고결과조회_납부서는 다음 버전에서 제거한다. 전자신고_납부서를 쓴다.',
+                      DeprecationWarning, stacklevel=3)
         if (not self.전자납부번호
                 and self.신고연월 and self.결정구분 and self.전자납부발행번호):
             self.전자납부번호 = ('0126' + self.신고연월[2:] + self.결정구분
@@ -111,14 +147,99 @@ class 세무대리수임정보:
 
 
 @dataclass(kw_only=True)
+class 전자신고(HometaxModel):
+    """세금신고 > 신고서 조회 메뉴의 전자신고 한 건. 접수번호는 접수증에 찍히는 번호(rcatNo), 신고민원ID(rtnCvaId)는 홈택스 내부 키로 둘 다 신고마다 유일하다."""
+    접수번호: str  # 예시: 10620262505000000001, 접수증에는 106-2026-2-505000000001
+    신고민원ID: str  # 예시: 202607810000000000000001
+    세무서코드: str = None
+    세목: 세목코드
+    신고서종류: str  # 예시: 원천징수이행상황신고서
+    신고서종류코드: str = None  # 예시: F01
+    신고구분코드: '신고구분코드' = None
+    신고구분상세코드: '신고구분상세코드' = None
+    신고구분: str  # 예시: 정기(확정)
+    신고유형: str  # 예시: 정기신고
+    과세연월: str
+    과세기간시작일: date = None  # 예시: 20191101
+    과세기간종료일: date = None  # 예시: 20191130
+    지급연월: str = None
+    접수일: date
+    접수일시: datetime = None  # 예시: 20191203145924
+    접수여부_첨부서류: str = None  # 예시: 정상(1종)
+    홈택스ID: str = None
+    납세자명: str = None
+    납세자번호: str = None
+    업종코드: str = None
+    과세표준: Decimal  # 예시: 10500000, 원천세는 총지급액
+    # 차감납부세액: 홈택스 이름은 본세차감납부예정세액(ogntxSbtrScpmTxamt). 분납하기 전의 신고 세액이고 음수면 환급할 세액이다.
+    # 화면 이름: 법인세 접수증 '차감납부할 세액', 종합소득세·양도소득세 접수증 '납부(환급)할 세액',
+    # 원천세는 신고서 A99의 '징수세액 소득세등'(가산세 더하기 전, 당월조정환급 빼기 전).
+    # 납부금액과의 관계: 법인세·종합소득세는 납부금액 = 차감납부세액 - 분납예정세액,
+    # 원천세는 납부금액 = 차감납부세액 + 가산세 - 당월조정환급세액, 그 밖의 세목(부가세 등)은 둘이 같다.
+    # 주의: 홈택스 접수증에 '차감납부세액'으로 찍히는 값(법인세·종부세)은 이 필드가 아니라 납부금액(ogntxSbtrPmtTxamt)이다.
+    차감납부세액: Decimal
+    납부금액: Decimal  # 본세차감납부세액
+    농어촌특별세납부금액: Decimal = None  # 농어촌특별세차감납부세액
+    가산세: Decimal = None
+    분납예정세액: Decimal = None  # 본세분납예정세액
+    납부여부: str = None  # Y, N, 낼 세액이 없으면 빈 값
+    제출연월: str = None
+    환급구분코드: str = None
+    민원대리인관계코드: str = None
+    부속서류민원ID: str = None  # 신고에 딸린 부속서류(증빙서류) 제출 민원의 ID. 화면 '부속서류 제출여부'가 '여'인 근거. 다른 신고와 잇는 키가 아니다.
+    납부서: List['전자신고_납부서'] = field(default_factory=list)
+    data: dict = None  # 신고 목록 응답 한 건의 원본
+
+
+@dataclass(kw_only=True)
+class 전자신고_납부서(HometaxModel):
+    """전자신고 한 건의 납부 세목·분납 회차별 납부서. 홈택스 납부서(1면 영수증서·2면 납부서)에 찍히는 값을 모두 담는다.
+
+    미수납금액은 전자납부번호 목록의 행에서, 나머지 값은 납부서 출력 응답(ATERMAAA004P01)에서 온다.
+    data에는 출력 응답에 pubcRomCmnDVOList[0]의 값을 펼쳐 더해 담는다. 두 곳에 같은 키가 있으면 한쪽만 값이 있고 다른 쪽은 None이라 값이 있는 쪽을 담는다.
+    납부기한이 지나면 홈택스가 가상계좌·국세계좌를 주지 않아 가상계좌는 빈 목록, 가상계좌유효기간은 None이다.
+    """
+    세목: 세목코드
+    세목명: str = None  # 예시: 근로소득세(갑)
+    귀속연월: str = None  # 납부서의 '연도/기분', 예시: 202610
+    납부연월: str  # 전자납부번호에 들어가는 연월, 예시: 202612
+    결정구분: str  # 납부번호의 '납부구분'. 1 확정분자납, 2 수시분자납, 4 원천분자납 등(공통코드 10733)
+    전자납부발행번호: str  # 예시: 12345678
+    전자납부번호: str = field(init=False)  # 0126 + 납부연월(YYMM) + 결정구분 + 세목 + 전자납부발행번호, 19자리
+    상호: str = None
+    성명: str = None  # 개인사업자의 대표자 성명, 납부서에 '(성명)'으로 찍힌다. 법인은 빈 값
+    사업자등록번호: str = None  # 예시: 123-45-67890
+    주소: str = None  # 납부서에 두 줄로 찍히고 줄바꿈(\n)이 들어 있다
+    세무서명: str = None  # 예시: 성동, 납부서에는 '성동 세무서'
+    세무서코드: str = None
+    세무서계좌번호: str = None  # 수입징수관서 계좌번호, 예시: 011905
+    회계연도: str = None
+    본세: Decimal = Decimal(0)
+    교육세: Decimal = Decimal(0)  # 납부서의 '교육/방위세'
+    농어촌특별세: Decimal = Decimal(0)
+    가산금: Decimal = Decimal(0)
+    납부금액: Decimal = Decimal(0)  # 납부서의 '계' = 본세 + 교육세 + 농어촌특별세 + 가산금
+    미수납금액: Decimal = Decimal(0)  # 이 납부서 회차에서 아직 내지 않은 본세 + 교육세 + 농어촌특별세. 일부를 냈어도 납부금액은 줄지 않는다
+    납부기한: date = None
+    가상계좌: List[tuple] = field(default_factory=list)  # (은행명, 계좌번호), 납부서 순서대로 국세계좌·국민·기업·신한·우리·하나
+    가상계좌유효기간: date = None
+    QR: str = None  # 납부서 QR 코드에 든 문자열
+    data: dict = None
+
+    def __post_init__(self):
+        self.전자납부번호 = '0126' + self.납부연월[2:] + self.결정구분 + self.세목.value + self.전자납부발행번호
+
+
+@dataclass(kw_only=True)
 class 전자신고결과조회(HometaxModel):
     접수번호: str
+    신고민원ID: str
     세무서코드: str = None
     세목코드: 세목코드
     신고서종류: str # 예시: 원천징수이행상황신고서
     신고서종류코드: str = None  # 예시: F01
-    신고구분코드: str = None  # 예시: 01
-    신고구분상세코드: str = None  # 예시: 01
+    신고구분코드: '신고구분코드' = None
+    신고구분상세코드: '신고구분상세코드' = None
     신고구분: str  # 예시: 정기(확정)
     신고유형: str  # 예시: 정기신고
     과세연월: str
@@ -140,6 +261,8 @@ class 전자신고결과조회(HometaxModel):
     data: dict = None
 
     def __post_init__(self):
+        warnings.warn('전자신고결과조회는 다음 버전에서 제거한다. 전자신고를 쓴다.',
+                      DeprecationWarning, stacklevel=3)
         if not self.납부기한:
             self.납부기한 = self.납부기한_식별()
 
@@ -191,6 +314,10 @@ class 전자신고결과조회(HometaxModel):
         if not schedules:
             return None
         return min(schedule['begin'] for schedule in schedules)
+
+    @property
+    def 세목(self) -> 세목코드:
+        return self.세목코드
 
 
 @dataclass(kw_only=True)

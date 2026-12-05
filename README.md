@@ -14,8 +14,8 @@ from hometaxbot.scraper import HometaxScraper, reports
 
 scraper = HometaxScraper()
 scraper.login_with_cert(['signKey.der', 'signPri.key'], '1234')
-for report in reports.전자신고결과조회(scraper, date(2024, 1, 1), date(2024, 6, 1)):
-    print(report.신고서종류)
+for payment in reports.납부내역(scraper, date(2024, 1, 1), date(2024, 6, 1)):
+    print(payment.세목, payment.금액)
     
 ```
 

@@ -47,16 +47,16 @@ def 세무일정(report, year):
         if not all(keyword in content for keyword in ('신고', '납부')):
             continue
 
-        if report.세목코드 == 세목코드.원천세 and '원천세' in content:
+        if report.세목 == 세목코드.원천세 and '원천세' in content:
             result.append(schedule)
-        elif report.세목코드 == 세목코드.부가세:
+        elif report.세목 == 세목코드.부가세:
             filing_type = '예정' if '예정' in report_type else '확정'
             if '부가가치세' in content and filing_type in content:
                 result.append(schedule)
-        elif report.세목코드 == 세목코드.종합소득세:
+        elif report.세목 == 세목코드.종합소득세:
             if '종합소득세' in content and '확정' in content:
                 result.append(schedule)
-        elif report.세목코드 == 세목코드.법인세 and report.과세기간종료일:
+        elif report.세목 == 세목코드.법인세 and report.과세기간종료일:
             if '법인세' in content and f'{report.과세기간종료일.month}월말' in content:
                 result.append(schedule)
     return result

@@ -3,17 +3,15 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
-from hometaxbot.models import (세목코드, 전자신고결과조회, 전자신고결과조회_납부서)
+from hometaxbot.models import (세목코드, 전자신고_납부서, 전자신고결과조회)
 
 
 class TestModels(unittest.TestCase):
-    def test_전자신고결과조회_납부서_전자납부번호(self):
-        payment = 전자신고결과조회_납부서(
-            접수번호='receipt',
-            신고연월='202606',
+    def test_전자신고_납부서_전자납부번호(self):
+        payment = 전자신고_납부서(
+            납부연월='202606',
             결정구분='4',
-            세목코드='14',
-            세목='근로소득세(갑)',
+            세목='14',
             전자납부발행번호='12345678',
         )
 
@@ -31,7 +29,7 @@ class TestModels(unittest.TestCase):
         for tax_code, tax_month, period_end, form_name, expected in cases:
             with self.subTest(tax_code=tax_code):
                 report = 전자신고결과조회(
-                    접수번호='receipt', 세목코드=tax_code, 신고서종류=form_name,
+                    접수번호='receipt', 신고민원ID='cva', 세목코드=tax_code, 신고서종류=form_name,
                     신고구분='정기(확정)', 신고유형='정기신고', 과세연월=tax_month,
                     과세기간종료일=period_end, 접수일=date(2026, 1, 1),
                     공급가액=Decimal(0), 금액=Decimal(0), 납부금액=Decimal(0),
