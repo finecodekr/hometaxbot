@@ -14,35 +14,6 @@ def 수임납세자(scraper: HometaxScraper, begin: date = None, end: date = Non
 
     수임일 기간(begin, end)은 수임이 1만 건 이상인 세무대리인에게만 적용된다. 그보다 적으면 홈택스가 기간을 무시하고 전부 준다.
     """
-    scraper.session.get('https://hometax.go.kr/websquare/websquare.html?w2xPath=/ui/pp/index_pp.xml&tmIdx=48&tm2lIdx=4804000000&tm3lIdx=4804040000')
-
-    scraper.request_permission(screen_id='index_pp')
-
-    res = scraper.request_action_json('ATXPPCBA001R17', 'index_pp', json={
-        "cncClCd": "01",
-        "srvcClCd": "01",
-        "menuHtrnId": "4800000000",
-        "ntplAthYn": "N",
-        "ntplBmanAthYn": "N",
-        "crpBmanAthYn": "Y",
-        "txaaYn": "Y",
-        "cshptMrntYn": "",
-        "pubcUserNo": scraper.pubcUserNo,
-        "dprtUserYn": "N",
-        "athCd": "Y",
-        "menuId": "",
-        "prevMenuId": "",
-        "menuTtl": ""
-    })
-    res = scraper.session.post('https://hometax.go.kr/userAthEvtxMenuUtil', data={'type': 6})
-    res = scraper.request_action_json('ATXPPCBA001R019', 'index_pp', json={
-        'scrnId': "4804040000", 'pageInfoVO': {'totalCount': "0", 'pageSize': "10", 'pageNum': "1"}
-    })
-    res = scraper.request_action_json('ATXPPCBA001R020', 'index_pp', json={
-        'scrnId': "4804040000", 'pageInfoVO': {'totalCount': "0", 'pageSize': "10", 'pageNum': "1"}
-    })
-    res = scraper.request_action_json('ATXPPAAA001R037', 'index_pp', json={"ttxppal032DVO":{"menuId":""}})
-
     scraper.request_permission('teht', 'UTEABHAA03')
     for item in scraper.paginate_action_json('ATEABHAA001R01' if 납세자번호 else 'ATEABHAA001R10', 'UTEABHAA03', json={
         "afaDtChnfTrgtYn": "",
