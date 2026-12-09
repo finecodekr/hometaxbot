@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import get_type_hints
+from types import UnionType
+from typing import get_args, get_type_hints
 from zoneinfo import ZoneInfo
 
 import dateutil.parser
@@ -18,6 +19,10 @@ def convert_field_type(to_type, value):
     # 홈택스는 빈 값을 ''로 준다. 날짜·금액은 ''를 바꿀 수 없으므로 값이 없는 것으로 본다.
     if value is None or (value == '' and to_type in (date, datetime, Decimal)):
         return None
+
+    # Enum들의 합(models.신고서종류코드)은 값을 가진 Enum의 멤버로 바꾼다. 어느 Enum에도 없는 값이면 KeyError다.
+    if isinstance(to_type, UnionType):
+        return value if isinstance(value, to_type) else {member.value: member for enum in get_args(to_type) for member in enum}[value]
 
     if (to_type, type(value)) in hometax_field_mapping:
         return hometax_field_mapping[to_type, type(value)](to_type, value)

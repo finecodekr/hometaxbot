@@ -4,7 +4,8 @@ from decimal import Decimal
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from hometaxbot.models import (고지내역, 세목코드, 신고구분코드, 전자신고_납부서, 전자신고결과조회)
+from hometaxbot.models import (고지내역, 부가가치세_신고서종류코드, 세목코드, 신고구분코드, 양도소득세_신고서종류코드,
+                               원천징수이행상황신고_신고서종류코드, 전자신고, 전자신고_납부서, 전자신고결과조회, 종합부동산세_신고서종류코드)
 from hometaxbot.scraper import model_from_hometax_json
 
 
@@ -18,6 +19,18 @@ class TestModels(unittest.TestCase):
         )
 
         self.assertEqual('0126260641412345678', payment.전자납부번호)
+
+    def test_전자신고_신고서종류코드(self):
+        """신고서종류코드는 그 값을 가진 세목의 Enum 멤버가 되고, 어느 세목에도 없는 값이면 KeyError다."""
+        def report(신고서종류코드):
+            return 전자신고(접수번호='receipt', 신고민원ID='cva', 세목='41', 신고서종류='', 신고서종류코드=신고서종류코드, 신고구분='',
+                        신고유형='', 과세연월='202607', 접수일='20261026', 과세표준=0, 차감납부세액=0, 납부금액=0)
+
+        self.assertEqual([부가가치세_신고서종류코드.부가가치세_확정_일반_4_10월조기_신고서, 원천징수이행상황신고_신고서종류코드.원천징수이행상황신고서,
+                          양도소득세_신고서종류코드.양도소득세_예정신고서, 종합부동산세_신고서종류코드.종합부동산세_정기_신고서, None],
+                         [report(code).신고서종류코드 for code in ['C05', 'F01', 'D03', 'D31', None]])
+        with self.assertRaises(KeyError):
+            report('X99')
 
     @patch('hometaxbot.tax_schedule.세무일정')
     def test_전자신고결과조회_납부기한(self, schedules):
