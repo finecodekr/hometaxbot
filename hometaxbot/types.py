@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from enum import Enum
 from typing import get_type_hints
 from zoneinfo import ZoneInfo
@@ -14,8 +15,9 @@ class HometaxModel:
 
 
 def convert_field_type(to_type, value):
-    if value is None:
-        return value
+    # 홈택스는 빈 값을 ''로 준다. 날짜·금액은 ''를 바꿀 수 없으므로 값이 없는 것으로 본다.
+    if value is None or (value == '' and to_type in (date, datetime, Decimal)):
+        return None
 
     if (to_type, type(value)) in hometax_field_mapping:
         return hometax_field_mapping[to_type, type(value)](to_type, value)

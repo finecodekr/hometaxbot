@@ -1,9 +1,11 @@
 import unittest
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
-from hometaxbot.models import (세목코드, 전자신고_납부서, 전자신고결과조회)
+from hometaxbot.models import (고지내역, 세목코드, 신고구분코드, 전자신고_납부서, 전자신고결과조회)
+from hometaxbot.scraper import model_from_hometax_json
 
 
 class TestModels(unittest.TestCase):
@@ -35,3 +37,30 @@ class TestModels(unittest.TestCase):
                     공급가액=Decimal(0), 금액=Decimal(0), 납부금액=Decimal(0),
                 )
                 self.assertEqual(expected, report.납부기한)
+
+    def test_고지내역_두_출처(self):
+        """My홈택스 고지와 세무대리인 예정고지 세액조회 응답이 같은 고지내역이 되고, 전자납부번호·납세자번호는 하이픈 없이 맞춘다."""
+        my = model_from_hometax_json(고지내역, {
+            'itrfCd': '41', 'itrfNm': '부가가치세', 'elctPmtNo': '0126-2604-7-41-12345678', 'lvyDcsId': '100000000000000001',
+            'txprDscmNo': '123-45-67890', 'txprNm': '테스트상사', 'ntfTxamt': '1000000', 'pmtDt': '2026-04-27',
+            'ntcpDlvDt': '', 'pmtYn': '완납', 'ntcpType': '일반고지', 'pmtSchuTxamt': '0', 'rdcTxamt': '',
+            'iprdYirdAmt': '0', 'txnrmHt': '2026년1기분 부가가치세', 'restxImrpId': None})
+        # 홈택스가 빈 값으로 준 날짜·금액('')은 None이다.
+        self.assertEqual(('0126260474112345678', 세목코드.부가세, '1234567890', Decimal(1000000), date(2026, 4, 27),
+                          None, None, '일반고지', '100000000000000001'),
+                         (my.전자납부번호, my.세목, my.납세자번호, my.고지세액, my.납부기한, my.고지송달일, my.감액세액, my.고지서유형,
+                          my.고지번호))
+        self.assertIsNone(my.data['restxImrpId'])
+
+        row = {'txnrmYm': '2026년 2기', 'bmanType': '법인', 'bmanClCd': '05', 'itrfCd': '41', 'rtnClCd': '03', 'attrYr': '2026',
+               'schuNtfPmtDdt': '20261031', 'frsRgtDtm': '20260930000656', 'schuNftam': 2500000,
+               'elctPmtNo': '0126-2610-7-41-87654321', 'elctPmtPblNo': '87654321', 'txprDscmNo': '1234567890',
+               'tnmNm': '테스트상사', 'txofNm': '제주', 'telno': '0647200000', 'vrtAccno1': '11111111111111'}
+        notice = model_from_hometax_json(고지내역, row, 가상계좌=[('국민은행', '11111111111111')])
+        self.assertEqual(('0126261074187654321', 세목코드.부가세, '1234567890', Decimal(2500000), date(2026, 10, 31), '2026년 2기',
+                          '2026', 신고구분코드.예정신고, '법인', '제주', '0647200000',
+                          datetime(2026, 9, 30, 0, 6, 56, tzinfo=ZoneInfo('Asia/Seoul')), [('국민은행', '11111111111111')]),
+                         (notice.전자납부번호, notice.세목, notice.납세자번호, notice.고지세액, notice.납부기한, notice.과세기간,
+                          notice.귀속연도, notice.신고구분코드, notice.사업자유형, notice.세무서명, notice.담당자전화번호, notice.등록일시,
+                          notice.가상계좌))
+        self.assertEqual((None, None, row), (notice.고지번호, notice.고지서유형, notice.data))

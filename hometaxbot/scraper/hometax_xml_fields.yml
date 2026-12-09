@@ -228,11 +228,13 @@
     pmtYnCd: 상태  # 미납
     aftItrfNm: 세목명  # 부가가치세
     aftItrfCd: 세목코드  # 41
-고지내역:
-    itrfCd: 세목코드  # 41
+고지내역:  # My홈택스 고지(ATXPPBAA001R11)의 ntfBrkdDVOList와 부가가치세 예정고지(부과) 세액조회(ATERNAAA801R01)의 schuNtfTxamtInqrDVOList
+    # 두 응답에 다 있다.
+    itrfCd: 세목  # 41
     elctPmtNo: 전자납부번호  # 0126-2003-5-41-22057360
+    txprDscmNo: 납세자번호  # My홈택스 129-86-67290, 예정고지 조회 1298667290
+    # My홈택스 고지
     lvyDcsId: 고지번호  # 100000000047718675
-    txprDscmNo: 납세자번호  # 129-86-67290
     nftamPmtUrl: 납부URL
     ntfTxamt: 고지세액  # 710540
     txprNm: 납세자명  # 주식회사 이콜레모
@@ -242,11 +244,31 @@
     txpDutyTmntRsnNm: 납부의무종결사유  # 해당없음
     ntcpDlvDt: 고지송달일
     pmtYn: 납부여부  # 미납
-    ntcpType: 고지서유형  # 일반고지
+    ntcpType: 고지서유형  # 일반고지, 예정고지도 일반고지로 온다
     iprdYirdAmt: 분납_연부연납세액  # 0
     lvyDcsTxprBrkdSn:   # 100000000049865382
     pmtSchuTxamt: 납부할세액  # 710540
     txnrmHt: 과세기간_세목  # 2019년2기분 부가가치세
     rdcTxamt: 감액세액  # 0
-    itrfNm: 세목  # 부가가치세
+    itrfNm:   # 세목 이름, 예시: 부가가치세
     ntcpXamp:
+    restxImrpId:
+    rgsNo:
+    # 부가가치세 예정고지(부과) 세액조회
+    txnrmYm: 과세기간  # 2026년 2기
+    bmanType: 사업자유형  # 법인
+    bmanClCd:   # 05
+    schuNtfBmanClCd:   # 05
+    rtnClCd: 신고구분코드  # 03
+    attrYr: 귀속연도  # 2026
+    schuNtfPmtDdt: 납부기한  # 20261031
+    frsRgtDtm: 등록일시  # 20260930000656
+    schuNftam: 고지세액  # 예정고지(부과)세액
+    elctPmtPblNo:   # 전자납부발행번호, 전자납부번호의 끝 8자리
+    tnmNm: 납세자명  # 상호
+    txofNm: 세무서명  # 제주
+    telno: 담당자전화번호
+    totaScnt:
+    statusValue:
+    searchLstAltDtm:
+    rowSeq:
