@@ -228,6 +228,18 @@
     pmtYnCd: 상태  # 미납
     aftItrfNm: 세목명  # 부가가치세
     aftItrfCd: 세목코드  # 41
+사업장현황신고:  # 사업장현황신고·자료 제출내역(ATESFAAA002R03)의 sbmsBrkdDVOList
+    rcatNo: 접수번호
+    cvaId: 신고민원ID
+    rcatDtm: 접수일시
+    frmlCd: 서식코드
+    mateKndNm: 자료종류
+    txnrmStrtYm: 과세시작연월
+    txprDscmNoEncCntn: 납세자번호  # 123-45-67890
+    txprNm: 납세자명
+    rtnClDetailCd: 신고구분상세코드
+    cvaTrtStatNm: 처리상태
+    userId: 홈택스ID
 고지내역:  # My홈택스 고지(ATXPPBAA001R11)의 ntfBrkdDVOList와 부가가치세 예정고지(부과) 세액조회(ATERNAAA801R01)의 schuNtfTxamtInqrDVOList
     # 두 응답에 다 있다.
     itrfCd: 세목  # 41

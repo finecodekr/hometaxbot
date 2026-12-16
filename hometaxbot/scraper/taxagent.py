@@ -34,7 +34,8 @@ def 수임납세자(scraper: HometaxScraper, begin: date = None, end: date = Non
                 휴대전화번호=item['telnoEncCntn'],
                 전자메일주소=item['emlAdrEncCntn'],
                 대표자명=item['txprNm'],
-                대표자주민등록번호=item['resno']
+                대표자주민등록번호=item['resno'],
+                개업일=item['ofbDt']
             ),
             수임일=item['afaDt'],
             동의일=item['agrDt'],

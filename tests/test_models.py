@@ -1,13 +1,13 @@
 import unittest
 from datetime import date, datetime
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
 
-from hometaxbot.models import (고지내역, 법인세_신고서종류코드, 부가가치세_신고서종류코드, 세목코드, 신고구분코드, 양도소득세_신고서종류코드,
+from hometaxbot.models import (고지내역, 법인세_신고서종류코드, 부가가치세_신고서종류코드, 사업장현황신고, 세목코드, 신고구분코드, 양도소득세_신고서종류코드,
                                원천징수이행상황신고_신고서종류코드, 전자신고, 전자신고_납부서, 전자신고결과조회, 종합부동산세_신고서종류코드,
                                상속세_신고서종류코드, 종합소득세_신고서종류코드, 증여세_신고서종류코드, 개별소비세_신고서종류코드)
-from hometaxbot.scraper import model_from_hometax_json
+from hometaxbot.scraper import model_from_hometax_json, taxagent
 
 
 class TestModels(unittest.TestCase):
@@ -81,3 +81,23 @@ class TestModels(unittest.TestCase):
                           notice.귀속연도, notice.신고구분코드, notice.사업자유형, notice.세무서명, notice.담당자전화번호, notice.등록일시,
                           notice.가상계좌))
         self.assertEqual((None, None, row), (notice.고지번호, notice.고지서유형, notice.data))
+
+    def test_사업장현황신고(self):
+        """제출내역 한 줄에서 접수번호·서식코드·귀속연도를 담고, 납세자번호는 하이픈 없이 맞춘다."""
+        report = model_from_hometax_json(사업장현황신고, {
+            'rcatNo': '10820260210123456789', 'cvaId': '202607810000000000000001', 'rcatDtm': '20260210193432', 'mateKndCd': 'D0072',
+            'mateKndNm': '사업장현황신고서', 'frmlCd': 'C102400', 'txnrmStrtYm': '202507', 'txprDscmNoEncCntn': '123-45-67890',
+            'txprNm': '테스트학원', 'userId': 'tester', 'cvaTrtStatCd': '04', 'cvaTrtStatNm': '접수완료', 'rtnClDetailCd': None})
+        self.assertEqual(('10820260210123456789', 'C102400', '202507', '1234567890', '접수완료', None,
+                          datetime(2026, 2, 10, 19, 34, 32, tzinfo=ZoneInfo('Asia/Seoul'))),
+                         (report.접수번호, report.서식코드, report.과세시작연월, report.납세자번호, report.처리상태, report.신고구분상세코드,
+                          report.접수일시))
+        self.assertEqual('D0072', report.data['mateKndCd'])
+
+    def test_수임납세자_개업일(self):
+        """수임 목록의 개업일을 납세자에 담는다. 사업자가 아닌 개인은 개업일이 비어 있다."""
+        scraper = MagicMock()
+        row = {'bsno': '1234567890', 'tnmNm': '테스트학원', 'telnoEncCntn': None, 'emlAdrEncCntn': None, 'txprNm': '홍길동', 'resno': '800101*******',
+               'afaDt': '20260101', 'agrDt': '20260102', 'dsmsDt': None}
+        scraper.paginate_action_json.return_value = [row | {'ofbDt': '20250701'}, row | {'bsno': None, 'tnmNm': None, 'ofbDt': None}]
+        self.assertEqual([date(2025, 7, 1), None], [수임정보.납세자.개업일 for 수임정보 in taxagent.수임납세자(scraper)])
